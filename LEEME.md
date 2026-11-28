@@ -26,7 +26,15 @@ Los folletos dicen «Propiedad Intelectual Universidad de Chile — Prohibida su
 Por eso el sitio **no copia los enunciados ni las figuras**: enlaza los PDF oficiales que el DEMRE publica en
 demre.cl (cada pregunta abre su página) y entrega explicaciones originales.
 
-## Publicar en Vercel
+## Dónde está publicado
+
+**https://gonzalomorenodinamarca.github.io/solucionario-paes-biologia/** (GitHub Pages, desde la rama `main`
+del repositorio público `GonzaloMorenoDinamarca/solucionario-paes-biologia`). Cada `git push` a `main` se
+publica solo en 1-2 minutos.
+
+## Publicar también en Vercel (opcional)
+
+Vercel pide verificar la identidad con la llave de acceso (passkey) al crear un proyecto nuevo.
 
 Opción A (sin instalar nada): en vercel.com → *Add New… → Project* → arrastrar esta carpeta, o subirla
 a un repositorio de GitHub e importarlo. Framework: **Other**. Build command: vacío. Output: la raíz.
