@@ -100,9 +100,9 @@ function viewHome() {
         <a class="btn primary" href="#/${id}/practica">Practicar con explicaciones</a>
         <a class="btn" href="#/${id}/hoja">Hacer el ensayo</a>
       </div>
-      <p class="small" style="margin:12px 0 0">${window.Folleto && Folleto.has(id)
-        ? `<span style="color:var(--ok)">✓ Folleto cargado en este dispositivo:</span> verás cada pregunta dentro de la app.`
-        : `<span class="muted">Para ver las preguntas dentro de la app, carga el folleto oficial al entrar (solo la primera vez).</span>`}</p>
+      <div style="margin-top:14px">${window.Folleto && Folleto.has(id)
+        ? `<p class="small" style="margin:0"><span style="color:var(--ok);font-weight:700">✓ Folleto cargado en este dispositivo:</span> verás cada pregunta dentro de la app.</p>`
+        : loaderHTML(id, 0, true)}</div>
     </article>`;
   }).join("");
   $app.innerHTML = `
@@ -123,6 +123,7 @@ function viewHome() {
     <p class="note" style="margin-top:12px">¿Prefieres simular la prueba? Usa <b>«Hacer el ensayo»</b>: marca todas tus respuestas con el cronómetro y corrige al final. La prueba de Invierno 2027 está completa (80 preguntas), así que además verás una estimación de tu puntaje con la tabla oficial del DEMRE.
     Tus respuestas se guardan solo en este dispositivo.</p>
   </section>`;
+  bindLoader();
 }
 
 function viewTestHome(id) { location.replace(`#/${id}/practica`); }
@@ -214,21 +215,22 @@ function viewPractice(id, n) {
 }
 /* --- Pregunta dentro de la app (visor del folleto) --- */
 let fullPage = false, fullFor = "";
-function loaderHTML(id, p) {
+function loaderHTML(id, p, compact) {
   const t = TESTS[id];
   return `<div class="loader">
-    <h3>Ver las preguntas aquí mismo</h3>
-    <p>Carga el folleto oficial <b>una sola vez</b> y la app te mostrará cada pregunta en esta pantalla. Queda guardado solo en tu dispositivo.</p>
+    ${compact ? `<h3>Para ver las preguntas: carga este folleto (solo la primera vez)</h3>` : `<h3>Para ver la pregunta aquí, haz este paso UNA sola vez</h3>
+    <p>La pregunta aún no aparece porque falta cargar el folleto oficial. El DEMRE no permite que otras páginas muestren su folleto directamente, así que tú lo descargas y lo eliges. <b>Después, todas las preguntas aparecerán solas en esta pantalla</b> y no tendrás que repetirlo.</p>`}
     <div class="steps">
       <a class="btn" href="${t.pdf}" target="_blank" rel="noopener" download><span class="stepn">1</span>Descargar folleto oficial (DEMRE)</a>
-      <label class="btn primary"><span class="stepn">2</span>Elegir el archivo descargado<input type="file" accept="application/pdf,.pdf" class="pdfin" hidden></label>
+      <label class="btn primary"><span class="stepn">2</span>Elegir el archivo descargado<input type="file" accept="application/pdf,.pdf" class="pdfin" data-id="${id}" hidden></label>
     </div>
     <p class="lmsg" role="status"></p>
-    <p class="small muted" style="margin:0">En iPhone: abre el folleto, toca <b>Compartir → Guardar en Archivos</b> y luego elígelo en el paso 2. Si prefieres no cargarlo, puedes <a href="${pdfAt(t, p)}" target="_blank" rel="noopener">abrirlo en otra pestaña en la página ${p}</a>.</p>
+    <p class="small muted" style="margin:0">El archivo queda guardado solo en tu dispositivo. En iPhone: abre el folleto, toca <b>Compartir → Guardar en Archivos</b> y luego elígelo en el paso 2.${p ? ` Si prefieres no cargarlo, puedes <a href="${pdfAt(t, p)}" target="_blank" rel="noopener">abrirlo en otra pestaña en la página ${p}</a>.` : ""}</p>
   </div>`;
 }
-function bindLoader(id) {
+function bindLoader() {
   $app.querySelectorAll(".pdfin").forEach(inp => inp.addEventListener("change", async () => {
+    const id = inp.dataset.id;
     const box = inp.closest(".loader"), msg = box.querySelector(".lmsg");
     msg.className = "lmsg"; msg.textContent = "Cargando el folleto…";
     try {
@@ -583,5 +585,17 @@ function render(keepScroll) {
   if (!keepScroll) window.scrollTo(0, 0);
 }
 window.addEventListener("hashchange", () => render());
+/* Tema: claro por defecto; el botón alterna y se recuerda en este dispositivo */
+(() => {
+  const btn = document.getElementById("themebtn");
+  const sync = () => { const dark = document.documentElement.getAttribute("data-theme") === "dark"; btn.textContent = dark ? "☀️" : "🌙"; btn.title = dark ? "Cambiar a tema claro" : "Cambiar a tema oscuro"; };
+  btn.addEventListener("click", () => {
+    const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
+    try { localStorage.setItem("solucionario-tema", next); } catch {}
+    sync();
+  });
+  sync();
+})();
 (window.Folleto ? Folleto.init() : Promise.resolve()).finally(() => render());
 })();

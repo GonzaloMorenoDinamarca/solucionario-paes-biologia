@@ -1,7 +1,8 @@
 <!doctype html>
-<html lang="es" translate="no">
+<html lang="es" translate="no" data-theme="light">
 <head>
 <meta charset="utf-8">
+<script>try{var t=localStorage.getItem("solucionario-tema");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="google" content="notranslate">
 <title>Solucionario PAES Biología</title>
@@ -18,7 +19,10 @@
     </span>
     <span class="brand-text"><strong>Solucionario PAES</strong><small>Ciencias · Biología</small></span>
   </a>
-  <nav class="topnav" id="topnav"></nav>
+  <div class="row" style="gap:6px;flex-wrap:nowrap">
+    <nav class="topnav" id="topnav"></nav>
+    <button class="themebtn" id="themebtn" type="button" aria-label="Cambiar entre tema claro y oscuro" title="Tema claro / oscuro">🌙</button>
+  </div>
 </header>
 <main id="app" tabindex="-1"></main>
 <footer class="foot">
