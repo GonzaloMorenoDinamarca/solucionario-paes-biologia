@@ -100,7 +100,9 @@ function viewHome() {
         <a class="btn primary" href="#/${id}/practica">Practicar con explicaciones</a>
         <a class="btn" href="#/${id}/hoja">Hacer el ensayo</a>
       </div>
-      <p class="small muted" style="margin:12px 0 0"><a href="${t.pdf}" target="_blank" rel="noopener">Descargar folleto oficial (PDF, DEMRE)</a></p>
+      <p class="small" style="margin:12px 0 0">${window.Folleto && Folleto.has(id)
+        ? `<span style="color:var(--ok)">✓ Folleto cargado en este dispositivo:</span> verás cada pregunta dentro de la app.`
+        : `<span class="muted">Para ver las preguntas dentro de la app, carga el folleto oficial al entrar (solo la primera vez).</span>`}</p>
     </article>`;
   }).join("");
   $app.innerHTML = `
@@ -113,9 +115,9 @@ function viewHome() {
   <section class="card howto" style="margin-top:16px">
     <h2>Cómo usarlo</h2>
     <ol>
-      <li><b>Abre el folleto oficial</b> (botón «Descargar folleto»). Te recomendamos tenerlo impreso o abierto en otra pestaña o pantalla.</li>
-      <li><b>Lee y resuelve la pregunta en el folleto</b> sin mirar la respuesta. En «Practicar», cada pregunta tiene un enlace directo a su página.</li>
-      <li><b>Marca tu alternativa aquí.</b> Verás al instante si es correcta y la explicación completa. Lee también por qué las otras opciones no lo son: ahí está el aprendizaje.</li>
+      <li><b>La primera vez, carga el folleto oficial:</b> lo descargas desde el DEMRE con un botón y lo eliges con otro. Queda guardado en tu dispositivo y desde ahí cada pregunta aparece dentro de la app.</li>
+      <li><b>Lee y resuelve la pregunta</b> sin mirar la respuesta.</li>
+      <li><b>Marca tu alternativa.</b> Verás al instante si es correcta y la explicación completa, con esquemas cuando ayudan. Lee también por qué las otras opciones no lo son: ahí está el aprendizaje.</li>
       <li><b>Revisa «Mi avance»</b> para identificar los ejes, las áreas y las habilidades que más necesitas reforzar.</li>
     </ol>
     <p class="note" style="margin-top:12px">¿Prefieres simular la prueba? Usa <b>«Hacer el ensayo»</b>: marca todas tus respuestas con el cronómetro y corrige al final. La prueba de Invierno 2027 está completa (80 preguntas), así que además verás una estimación de tu puntaje con la tabla oficial del DEMRE.
@@ -162,13 +164,16 @@ function viewPractice(id, n) {
         <span>${ok ? `¡Correcto! La respuesta es ${q.c}.` : `Respondiste ${chosen}. La respuesta correcta es ${q.c}.`}</span>
       </div>
       <div class="sec"><h3><span class="ico">1</span>De qué trata la pregunta</h3><p>${esc(q.res)}</p></div>
+      ${lessonsHTML(id, q.n, !ok, false)}
       <div class="sec"><h3><span class="ico">2</span>Por qué la respuesta correcta es ${q.c}</h3><p>${esc(q.exp)}</p></div>
+      ${figsHTML(id, q.n)}
       <div class="sec"><h3><span class="ico">3</span>Por qué las otras alternativas son incorrectas</h3><ul class="dis">${disItems}</ul></div>
       <div class="sec callout"><b>Idea clave para recordar</b>${esc(q.idea)}</div>
       <div class="sec callout tip"><b>Estrategia PAES</b>${esc(q.tip)}</div>
       <div class="row" style="margin-top:14px"><button class="btn sm ghost" id="retry">Volver a intentar esta pregunta</button></div>`;
   } else {
-    body = `<p class="hint">Resuelve la pregunta en el folleto y marca tu alternativa. Atajo: teclas A–${L[L.length - 1]}, ← →.</p>`;
+    body = `<p class="hint">Lee la pregunta y marca tu alternativa. Atajo: teclas A–${L[L.length - 1]}, ← →.</p>
+      ${lessonsHTML(id, q.n, false, true)}`;
   }
 
   const sAll = stats(id);
@@ -186,10 +191,7 @@ function viewPractice(id, n) {
         <span class="chip" title="${esc(HAB_DESC[q.hab] || "")}">Habilidad: ${esc(q.hab)}</span>
         ${q.piloto ? '<span class="chip pil" title="El DEMRE no la consideró en el cálculo del puntaje">Pregunta piloto</span>' : ""}
       </div>
-      <div class="pdfbox">
-        <p>Lee la pregunta <b>${q.n}</b> en la <b>página ${q.p}</b> del folleto oficial.</p>
-        <a class="btn sm primary" href="${pdfAt(t, q.p)}" target="_blank" rel="noopener">Abrir folleto en la página ${q.p} ↗</a>
-      </div>
+      ${questionBox(id, q)}
       <div class="opts" role="group" aria-label="Alternativas" style="grid-template-columns:repeat(${L.length},minmax(0,1fr))">${optBtns}</div>
       ${body}
       <div class="qnav">
@@ -199,6 +201,7 @@ function viewPractice(id, n) {
     </div>`;
 
   $app.querySelectorAll(".opt").forEach(b => b.addEventListener("click", () => answer(id, n, b.dataset.l)));
+  bindQuestionBox(id, q);
   const r = document.getElementById("retry");
   if (r) r.addEventListener("click", () => { delete st.ans[n]; delete st.rev[n]; save(); render(); });
   keyHandler = e => {
@@ -209,6 +212,115 @@ function viewPractice(id, n) {
     else if (e.key === "ArrowLeft" && prev) location.hash = `#/${id}/practica/${prev.n}`;
   };
 }
+/* --- Pregunta dentro de la app (visor del folleto) --- */
+let fullPage = false, fullFor = "";
+function loaderHTML(id, p) {
+  const t = TESTS[id];
+  return `<div class="loader">
+    <h3>Ver las preguntas aquí mismo</h3>
+    <p>Carga el folleto oficial <b>una sola vez</b> y la app te mostrará cada pregunta en esta pantalla. Queda guardado solo en tu dispositivo.</p>
+    <div class="steps">
+      <a class="btn" href="${t.pdf}" target="_blank" rel="noopener" download><span class="stepn">1</span>Descargar folleto oficial (DEMRE)</a>
+      <label class="btn primary"><span class="stepn">2</span>Elegir el archivo descargado<input type="file" accept="application/pdf,.pdf" class="pdfin" hidden></label>
+    </div>
+    <p class="lmsg" role="status"></p>
+    <p class="small muted" style="margin:0">En iPhone: abre el folleto, toca <b>Compartir → Guardar en Archivos</b> y luego elígelo en el paso 2. Si prefieres no cargarlo, puedes <a href="${pdfAt(t, p)}" target="_blank" rel="noopener">abrirlo en otra pestaña en la página ${p}</a>.</p>
+  </div>`;
+}
+function bindLoader(id) {
+  $app.querySelectorAll(".pdfin").forEach(inp => inp.addEventListener("change", async () => {
+    const box = inp.closest(".loader"), msg = box.querySelector(".lmsg");
+    msg.className = "lmsg"; msg.textContent = "Cargando el folleto…";
+    try {
+      const r = await Folleto.load(inp.files[0], id);
+      if (r.otro) {
+        msg.className = "lmsg ok";
+        msg.textContent = `Ese archivo es el folleto de ${TESTS[r.id].nombre}. Quedó guardado para esa prueba; para esta, descarga y elige su propio folleto.`;
+        inp.value = ""; return;
+      }
+      render(true);
+    } catch (e) { msg.className = "lmsg err"; msg.textContent = e.message; inp.value = ""; }
+  }));
+}
+function questionBox(id, q) {
+  if (fullFor !== id + q.n) { fullPage = false; fullFor = id + q.n; }
+  if (!window.Folleto || !Folleto.has(id)) return loaderHTML(id, q.p);
+  return `<figure class="qview">
+      <div class="paper"><canvas id="qcanvas" role="img" aria-label="Pregunta ${q.n} del folleto oficial"></canvas><div class="qwait">Cargando la pregunta…</div></div>
+      <figcaption class="row spread small">
+        <span class="muted">Folleto oficial DEMRE · página ${q.p}</span>
+        <span class="row" style="gap:6px"><button class="btn sm primary" id="qzoom">🔍 Ampliar</button>
+        <button class="btn sm ghost" id="qfull">${fullPage ? "Solo la pregunta" : "Página completa"}</button></span>
+      </figcaption>
+    </figure>`;
+}
+function bindQuestionBox(id, q) {
+  bindLoader(id);
+  const c = document.getElementById("qcanvas");
+  if (!c) return;
+  const wait = c.parentElement.querySelector(".qwait");
+  Folleto.drawQuestion(id, q.n, c, fullPage)
+    .then(() => { if (wait) wait.remove(); })
+    .catch(e => {
+      const fig = c.closest(".qview");
+      if (fig) { fig.outerHTML = loaderHTML(id, q.p); bindLoader(id); const m = $app.querySelector(".lmsg"); if (m) { m.className = "lmsg err"; m.textContent = e.message; } }
+    });
+  const b = document.getElementById("qfull");
+  if (b) b.addEventListener("click", () => { fullPage = !fullPage; render(true); });
+  const open = () => openZoom(cv => Folleto.drawQuestion(id, q.n, cv, fullPage), `Pregunta ${q.n}`);
+  document.getElementById("qzoom").addEventListener("click", open);
+  c.addEventListener("click", open);
+}
+
+/* --- Vista ampliada (pantalla completa con zoom) --- */
+function openZoom(drawFn, title) {
+  const levels = [100, 150, 200, 250, 300];
+  let li = window.innerWidth < 700 ? 2 : 1;
+  const ov = document.createElement("div");
+  ov.className = "zoomov";
+  ov.setAttribute("role", "dialog"); ov.setAttribute("aria-label", title);
+  ov.innerHTML = `<div class="zbar"><b>${esc(title)}</b>
+      <span class="row" style="gap:6px"><button class="btn sm" data-z="-1" aria-label="Alejar">−</button><span class="zlv small"></span>
+      <button class="btn sm" data-z="1" aria-label="Acercar">+</button><button class="btn sm primary" data-close>✕ Cerrar</button></span></div>
+    <div class="zscroll"><div class="zwrap"><canvas></canvas></div></div>
+    <p class="zhint small">Desliza para moverte. En el celular, también puedes girarlo para ver más grande.</p>`;
+  document.body.appendChild(ov);
+  document.body.style.overflow = "hidden";
+  const wrap = ov.querySelector(".zwrap"), cv = ov.querySelector("canvas"), lv = ov.querySelector(".zlv");
+  const draw = () => {
+    const base = ov.querySelector(".zscroll").clientWidth - 16;
+    wrap.style.width = Math.round(base * levels[li] / 100) + "px";
+    lv.textContent = levels[li] + " %";
+    drawFn(cv).catch(() => {});
+  };
+  const close = () => { ov.remove(); document.body.style.overflow = ""; document.removeEventListener("keydown", onKey); };
+  const onKey = e => { if (e.key === "Escape") close(); };
+  document.addEventListener("keydown", onKey);
+  ov.querySelectorAll("[data-z]").forEach(bt => bt.addEventListener("click", () => { li = Math.min(levels.length - 1, Math.max(0, li + +bt.dataset.z)); draw(); }));
+  ov.querySelector("[data-close]").addEventListener("click", close);
+  draw();
+}
+
+/* --- Mini-clases de contenido --- */
+function lessonsHTML(id, n, open, pre) {
+  const ids = ((window.PAES_LECMAP || {})[id] || {})[n] || [];
+  return ids.map(k => (window.PAES_LECCIONES || {})[k]).filter(Boolean).map((l, i) => `
+    <details class="lesson${pre ? " prev-lesson" : ""}"${open && i === 0 ? " open" : ""}>
+      <summary><span class="ico" style="width:26px;height:26px;border-radius:8px;background:var(--brand-soft);display:inline-flex;align-items:center;justify-content:center">📘</span>
+        ${pre ? "Repasar el tema antes de responder: " : "Aprende el contenido: "}${esc(l.t)}</summary>
+      <div class="lesson-body">${l.h}</div>
+    </details>`).join("");
+}
+
+/* --- Esquemas de apoyo --- */
+function figsHTML(id, n) {
+  const ids = ((window.PAES_FIGMAP || {})[id] || {})[n] || [];
+  return ids.map(k => (window.PAES_FIGS || {})[k]).filter(Boolean).map(f => `
+    <div class="sec"><h3><span class="ico">✎</span>${esc(f.t)}</h3>
+      <div class="figbox">${f.svg}</div>
+      ${f.cap ? `<p class="small muted figcap">${esc(f.cap)}</p>` : ""}</div>`).join("");
+}
+
 function answer(id, n, l) {
   S[id].ans[n] = l; S[id].rev[n] = true; save(); render(true);
   const v = document.querySelector(".verdict");
@@ -217,6 +329,7 @@ function answer(id, n, l) {
 
 /* --- Ensayo (hoja de respuestas) --- */
 let timerInt = null;
+const VP = {}; // página visible del folleto en el ensayo, por prueba
 function viewSheet(id) {
   const t = TESTS[id], qs = DATA[id], st = S[id];
   setNav(id, "hoja");
@@ -230,10 +343,12 @@ function viewSheet(id) {
       else if (l === a) c += " sel";
       return `<button class="${c}" data-n="${q.n}" data-l="${l}" ${rev ? "disabled" : ""} aria-label="Pregunta ${q.n}, alternativa ${l}">${l}</button>`;
     }).join("");
-    return `<div class="srow"><span class="n ${q.piloto ? "pil" : ""}" title="${q.piloto ? "Pregunta piloto" : ""}">${q.n}</span>${bubs}
+    return `<div class="srow"><button class="n ${q.piloto ? "pil" : ""}" data-pg="${q.p}" title="Ver en el folleto (página ${q.p})${q.piloto ? " · pregunta piloto" : ""}">${q.n}</button>${bubs}
       ${rev ? `<a class="go" href="#/${id}/practica/${q.n}">ver</a>` : ""}</div>`;
   }).join("");
   const tm = st.timer;
+  const hasF = window.Folleto && Folleto.has(id);
+  if (!VP[id]) VP[id] = qs[0].p;
   $app.innerHTML = `
     ${tabs(id)}
     <h1>Ensayo: hoja de respuestas</h1>
@@ -245,7 +360,17 @@ function viewSheet(id) {
         <button class="btn sm ghost" id="treset">Reiniciar tiempo</button>
       </div>
     </div>
-    <div class="sheet">${rows}</div>
+    ${hasF ? `<div class="ensayo">
+      <aside class="card viewer">
+        <div class="row spread vbar"><b>Folleto oficial</b>
+          <div class="row"><button class="btn sm" id="vprev" aria-label="Página anterior">◀</button>
+          <span class="small">Página <b id="vpg">${VP[id]}</b> de ${t.completa ? 55 : 41}</span>
+          <button class="btn sm" id="vnext" aria-label="Página siguiente">▶</button>
+          <button class="btn sm primary" id="vzoom">🔍 Ampliar</button></div></div>
+        <div class="paper vpaper"><canvas id="vcanvas" role="img" aria-label="Página del folleto oficial"></canvas></div>
+        <p class="small muted" style="margin:8px 0 0">Toca el número de una pregunta en la hoja para ir a su página.</p>
+      </aside>
+      <div class="sheet">${rows}</div></div>` : `${loaderHTML(id, qs[0].p)}<div class="sheet" style="margin-top:14px">${rows}</div>`}
     <div class="sticky-bar">
       <span class="small"><b id="cnt">${answered}</b> de ${qs.length} marcadas</span>
       <div class="row">
@@ -261,6 +386,23 @@ function viewSheet(id) {
     b.parentElement.querySelectorAll(".bub").forEach(x => x.classList.toggle("sel", st.ans[n] === x.dataset.l));
     document.getElementById("cnt").textContent = qs.filter(q => st.ans[q.n]).length;
   }));
+  bindLoader(id);
+  if (hasF) {
+    const last = t.completa ? 55 : 41; // última página con preguntas
+    const show = p => {
+      VP[id] = Math.min(Math.max(3, p), last);
+      document.getElementById("vpg").textContent = VP[id];
+      Folleto.drawPage(id, VP[id], document.getElementById("vcanvas")).catch(e => { const v = document.querySelector(".viewer"); if (v) v.innerHTML = `<p class="lmsg err">${esc(e.message)}</p>`; });
+    };
+    show(VP[id]);
+    document.getElementById("vprev").addEventListener("click", () => show(VP[id] - 1));
+    document.getElementById("vnext").addEventListener("click", () => show(VP[id] + 1));
+    document.getElementById("vzoom").addEventListener("click", () => openZoom(cv => Folleto.drawPage(id, VP[id], cv), `Folleto · página ${VP[id]}`));
+    $app.querySelectorAll(".srow .n").forEach(b => b.addEventListener("click", () => {
+      show(+b.dataset.pg);
+      if (window.innerWidth < 900) document.querySelector(".viewer").scrollIntoView({ behavior: "smooth", block: "start" });
+    }));
+  }
   const g = document.getElementById("grade");
   if (g) g.addEventListener("click", () => {
     const blanks = qs.filter(q => !st.ans[q.n]).length;
@@ -430,6 +572,7 @@ function render(keepScroll) {
   keyHandler = null;
   const parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
   const [id, view, arg] = parts;
+  $app.classList.toggle("wide", view === "hoja" && !!(window.Folleto && Folleto.has(id)));
   if (!id || !TESTS[id] || !DATA[id]) viewHome();
   else if (!view) viewTestHome(id);
   else if (view === "practica") viewPractice(id, arg ? +arg : 0);
@@ -440,5 +583,5 @@ function render(keepScroll) {
   if (!keepScroll) window.scrollTo(0, 0);
 }
 window.addEventListener("hashchange", () => render());
-render();
+(window.Folleto ? Folleto.init() : Promise.resolve()).finally(() => render());
 })();

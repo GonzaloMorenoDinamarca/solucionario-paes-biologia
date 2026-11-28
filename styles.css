@@ -151,6 +151,83 @@ select{font:inherit;padding:8px 10px;border-radius:10px;border:1px solid var(--l
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tabs a.on{color:#062019}}
 .note{font-size:.85rem;color:var(--muted);background:var(--surface-2);border-radius:10px;padding:10px 12px}
 .timer{font-variant-numeric:tabular-nums;font-weight:700}
+/* visor del folleto */
+.loader{border:2px dashed var(--brand);border-radius:14px;padding:16px;margin-bottom:16px;background:var(--brand-soft)}
+.loader h3{color:var(--brand);margin-bottom:4px}
+.loader p{font-size:.92rem}
+.steps{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}
+.steps .btn{flex:1 1 220px}
+.stepn{display:inline-flex;width:22px;height:22px;border-radius:50%;align-items:center;justify-content:center;font-size:.78rem;background:rgba(0,0,0,.12)}
+.lmsg{font-size:.9rem;font-weight:600;margin:4px 0 8px;min-height:1px}
+.lmsg.err{color:var(--bad)} .lmsg.ok{color:var(--ok)}
+.qview{margin:0 0 16px}
+.paper{position:relative;background:#fff;border-radius:10px;border:1px solid var(--line);overflow:hidden;min-height:120px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.paper canvas{display:block;width:100%}
+.qwait{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#5b6862;font-size:.9rem;background:#fff}
+.qview figcaption{margin-top:6px}
+.ensayo{display:grid;gap:14px;grid-template-columns:1fr}
+@media (min-width:900px){
+  main.wide{max-width:1320px}
+  .ensayo{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:start}
+  .ensayo .viewer{position:sticky;top:70px}
+  .ensayo .vpaper{max-height:calc(100vh - 190px);overflow:auto}
+  .ensayo .sheet{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+}
+.vbar{margin-bottom:10px}
+button.n{background:none;border:0;padding:0;cursor:pointer;text-align:left;text-decoration:underline dotted;text-underline-offset:3px}
+#qcanvas{cursor:zoom-in}
+.zoomov{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column}
+.zbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.zscroll{flex:1;overflow:auto;padding:8px;-webkit-overflow-scrolling:touch}
+.zwrap{background:#fff;border-radius:8px;margin:0 auto}
+.zwrap canvas{display:block;width:100%}
+.zhint{margin:0;padding:6px 12px;color:var(--muted);text-align:center}
+.vbar .row{gap:6px}
+/* esquemas */
+.figbox{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;overflow-x:auto}
+.figbox svg{display:block;width:100%;height:auto;max-width:720px;margin:0 auto;font-family:inherit}
+.figcap{margin:6px 0 0}
+.fg-t{fill:var(--text)} .fg-m{fill:var(--muted)} .fg-l{stroke:var(--text);fill:none}
+.fg-b{fill:var(--brand)} .fg-bs{fill:var(--brand-soft);stroke:var(--brand)} .fg-ok{fill:var(--ok)} .fg-bad{fill:var(--bad)}
+.fg-w{fill:var(--warn)} .fg-ws{fill:var(--warn-soft);stroke:var(--warn)} .fg-s{fill:var(--surface);stroke:var(--line)}
+.fg-bio{fill:var(--bio)} .fg-fis{fill:var(--fis)} .fg-qui{fill:var(--qui)}
+.fg-lb{stroke:var(--brand);fill:none} .fg-lbad{stroke:var(--bad);fill:none} .fg-lok{stroke:var(--ok);fill:none} .fg-lm{stroke:var(--muted);fill:none} .fg-lw{stroke:var(--warn);fill:none}
+.fg-lbio{stroke:var(--bio);fill:none} .fg-lfis{stroke:var(--fis);fill:none} .fg-lqui{stroke:var(--qui);fill:none}
+.fg-lbio2{fill:var(--ok-soft);stroke:var(--bio)}
+.fg-bad-s{fill:var(--bad-soft);stroke:var(--bad)} .fg-ok-s{fill:var(--ok-soft);stroke:var(--ok)} .fg-w-s{fill:var(--warn-soft);stroke:var(--warn)} .fg-bio-s{fill:var(--ok-soft);stroke:var(--bio)}
+.figbox svg{min-width:480px}
+@keyframes fgflow{to{stroke-dashoffset:-20}}
+.an-flow{stroke-dasharray:7 4;animation:fgflow 1s linear infinite}
+@keyframes fgpulse{50%{opacity:.35}}
+.an-pulse{animation:fgpulse 1.8s ease-in-out infinite}
+@keyframes fgup{0%,20%{transform:translateY(0)}70%,100%{transform:translateY(-38px)}}
+@keyframes fgdown{0%,20%{transform:translateY(0)}70%,100%{transform:translateY(38px)}}
+.an-u{animation:fgup 2.6s ease-in-out infinite alternate}
+.an-d{animation:fgdown 2.6s ease-in-out infinite alternate}
+@keyframes fgspin{to{transform:rotate(360deg)}}
+.an-spin{animation:fgspin 8s linear infinite}
+@keyframes fgin{0%,10%{transform:translate(0,0)}60%,100%{transform:translate(130px,40px)}}
+.an-in{animation:fgin 3.5s ease-in-out infinite alternate}
+@keyframes fgdraw{from{stroke-dashoffset:900}to{stroke-dashoffset:0}}
+.an-draw{stroke-dasharray:900;animation:fgdraw 2.4s ease-out both}
+@keyframes fggrow{from{transform:scaleX(.15)}to{transform:scaleX(1)}}
+.an-grow{animation:fggrow 1.6s ease-out both}
+@keyframes fgwave{50%{transform:translateY(5px)}}
+.an-wave{animation:fgwave 1s ease-in-out infinite}
+.an-loop1{animation:fgpulse 1s ease-in-out infinite}
+/* lección */
+details.lesson{border:1px solid var(--line);border-radius:12px;background:var(--surface);margin-top:18px}
+details.lesson>summary{cursor:pointer;list-style:none;padding:12px 14px;font-weight:700;color:var(--brand);display:flex;gap:10px;align-items:center}
+details.lesson>summary::-webkit-details-marker{display:none}
+details.lesson>summary::after{content:"▾";margin-left:auto;transition:transform .2s}
+details.lesson[open]>summary::after{transform:rotate(180deg)}
+.lesson-body{padding:0 16px 14px}
+.lesson-body h4{margin:14px 0 4px;font-size:.98rem}
+.lesson-body ul{margin:4px 0 10px;padding-left:1.2em}
+.lesson-body li{margin-bottom:4px}
+.lesson-body .key{background:var(--brand-soft);border-radius:10px;padding:10px 12px;margin-top:10px}
+.prev-lesson{margin-top:10px}
+@media (prefers-reduced-motion:reduce){.figbox svg *{animation:none!important}}
 @media (max-width:640px){
   .top:has(.topnav a) .brand-text{display:none}
 }
